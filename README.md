@@ -1,0 +1,17 @@
+# Patreon wall generator
+
+Open `index.html` in your browser and choose a Patreon members CSV. The preview and credit fields update together. The file runs offline.
+
+**Current monthly pledge** ranks active supporters by pledge amount. Annual pledges are divided by twelve. The editor reads tier names from the export and keeps equally priced tiers separate. Within each group, lifetime payments determine the name order. Former and free members appear in the general thanks. An unnamed paid tier appears as “Patrons.”
+
+**Lifetime paid** gives the largest credit to the people who have paid the most over time, including former patrons. Ties share the top credit. The other contributors appear in descending payment order.
+
+Choose Comic, Print queue, or Solitaire. Comic includes Scrolling Robot, Whimsy Generator, Friend Pants, and Salary Cat. You can also choose your own image. Change names or copy in the editor, then select **Download PNG**. Each PNG is 1080 × 1350. When the roster needs another page, use **Next** to preview and download it.
+
+**Save editable HTML** keeps the artwork, displayed names, tier headings, and design settings together. To recalculate a saved file under a different ranking, select the original CSV again. The editor keeps imported payment values in browser memory only.
+
+The importer requires Name and the amount column used by the selected ranking. Tier, status, currency, billing frequency, user ID, and lifetime amount for breaking ties are used when available. Without status, positive pledges count as current. Without frequency, pledges are treated as monthly. Blank amounts count as zero. Mixed currencies, unclear billing frequencies, conflicting member IDs, and malformed CSV produce a message and preserve the existing design.
+
+## Source
+
+Edit the files in `src` or replace artwork in `assets`. Run `python3 build.py` to rebuild the portable HTML, and `node --test tests/import.test.js` to check the importer. The six ready to post images are in `cards`.

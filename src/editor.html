@@ -1,0 +1,294 @@
+<style>
+  html:has(#ec-app), body:has(#ec-app) { min-width: 0; margin: 0; background: #eeefed; }
+  #ec-app { box-sizing: border-box; width: 100%; max-width: 1240px; padding: clamp(14px,3vw,42px); margin: 0 auto; color: #151817; font: 15px/1.45 "Helvetica Neue", Arial, sans-serif; }
+  #ec-app .ec-head, #ec-app .ec-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+  #ec-app .ec-head { justify-content: space-between; padding: 0 0 17px; border-bottom: 1px solid #b8bcb8; }
+  #ec-app h1.ec-title { margin: 0; font: bold clamp(23px,3vw,32px)/1.1 "Helvetica Neue", Arial, sans-serif; letter-spacing: -.035em; }
+  #ec-app .ec-workspace { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(270px,1fr); gap: clamp(16px,3vw,40px); align-items: start; margin-top: 20px; }
+  #ec-app .ec-proof-shell { min-width: 0; }
+  #ec-proof { position: relative; width: 100%; aspect-ratio: 4/5; overflow: hidden; outline: 1px solid #aaaeac; background: white; }
+  #ec-proof #cards { width: 1080px!important; height: 1350px!important; max-width: none!important; max-height: none!important; min-width: 0!important; padding: 0!important; margin: 0!important; border: 0!important; position: absolute!important; top: 0!important; left: 0!important; display: block!important; transform: scale(var(--ec-scale, .5))!important; transform-origin: top left!important; }
+  #ec-proof #cards > .card { position: absolute!important; inset: 0 auto auto 0!important; margin: 0!important; }
+  #ec-proof #cards > .card[hidden] { display: none!important; }
+  #ec-app .ec-editor { min-width: 0; background: #fff; border: 1px solid #b8bcb8; padding: clamp(16px,2.3vw,25px); }
+  #ec-app .ec-field { display: block; margin: 0 0 15px; font: 600 14px/1.4 "Helvetica Neue", Arial, sans-serif; }
+  #ec-app .ec-field:last-child { margin-bottom: 0; }
+  #ec-app .ec-field > span { display: block; margin: 0 0 5px; }
+  #ec-app .ec-editor :is(input,select,textarea) { box-sizing: border-box; min-width: 0; width: 100%; margin: 0; padding: 8px; border: 1px solid #7c827f; border-radius: 2px; background: #fff; color: #111; font: 400 15px/1.4 "Helvetica Neue", Arial, sans-serif; }
+  #ec-app .ec-editor input[type=file] { font-size: 13px; }
+  #ec-app .ec-editor textarea { display: block; resize: vertical; }
+  #ec-app .ec-editor details { margin: 0; border-top: 1px solid #d4d7d5; }
+  #ec-app .ec-editor details > summary { cursor: pointer; padding: 13px 0; font: 600 15px/1.35 "Helvetica Neue", Arial, sans-serif; }
+  #ec-app .ec-editor details[open] { padding-bottom: 16px; }
+  #ec-app .ec-editor details:last-of-type[open] { padding-bottom: 0; }
+  #ec-app .ec-editor [hidden] { display: none!important; }
+  #ec-app .ec-actions button { min-height: 40px; padding: 8px 13px; border-radius: 3px; border: 1px solid #5c6560; background: #fff; color: #161817; font: 600 14px/1.2 "Helvetica Neue", Arial, sans-serif; cursor: pointer; }
+  #ec-app .ec-actions #ec-png { border-color: #193daa; color: #fff; background: #193daa; }
+  #ec-app .ec-actions button:disabled { opacity: .55; cursor: wait; }
+  #ec-app .ec-editor :is(input,select,textarea,summary):focus-visible, #ec-app .ec-actions button:focus-visible { outline: 3px solid #567fdc; outline-offset: 2px; }
+  #ec-app .ec-group { margin: 3px 0 20px; }
+  #ec-app .ec-group:last-child { margin-bottom: 0; }
+  #ec-app .ec-group .ec-field { margin-bottom: 7px; }
+  #ec-status { display: block; color: #282b29; font: 14px/1.4 "Helvetica Neue", Arial, sans-serif; }
+  #ec-status:not(:empty) { margin-top: 9px; }
+  @media(max-width:720px) {
+    #ec-app .ec-workspace { grid-template-columns: 1fr; }
+    #ec-app .ec-proof-shell { width: 100%; max-width: 520px; margin: 0 auto; }
+    #ec-app .ec-head { align-items: flex-start; }
+    #ec-app .ec-editor :is(input,select,textarea) { font-size: 16px; }
+  }
+</style>
+<div id="ec-app">
+  <header class="ec-head">
+    <h1 class="ec-title">Patreon end cards</h1>
+    <div class="ec-actions">
+      <button id="ec-png" type="button">Download PNG</button>
+      <button id="ec-html" type="button">Save editable HTML</button>
+    </div>
+  </header>
+  <div class="ec-workspace">
+    <section class="ec-proof-shell" aria-label="Card preview">
+      <div id="ec-proof"></div>
+      <div id="ec-pages" hidden><button type="button" id="ec-prev">Previous</button> <span id="ec-page"></span> <button type="button" id="ec-next">Next</button></div><output id="ec-status" role="status" aria-live="polite"></output>
+    </section>
+    <section class="ec-editor" aria-label="Card settings">
+      <label class="ec-field"><span>Patreon members CSV</span><input type="file" accept=".csv,text/csv" id="ec-csv"></label>
+      <label class="ec-field"><span>Rank supporters by</span><select id="ec-rank"><option value="pledge">Current monthly pledge</option><option value="lifetime">Lifetime paid</option></select></label>
+      <label class="ec-field"><span>Design</span><select id="ec-design"></select></label>
+      <label class="ec-field"><span>Call to action</span><textarea id="ec-cta" rows="2"></textarea></label>
+      <details id="ec-credits">
+        <summary>Patron credits</summary>
+        <div id="ec-groups"></div>
+      </details>
+      <details>
+        <summary>Patreon link</summary>
+        <label class="ec-field"><span>Destination URL</span><input id="ec-url" type="url" spellcheck="false"></label>
+        <label class="ec-field"><span>URL shown on card</span><input id="ec-display" type="text" spellcheck="false"></label>
+      </details>
+      <div id="ec-art">
+        <label class="ec-field"><span>Comic</span><select id="ec-preset"><option value="robot">Scrolling Robot</option><option value="strip">Whimsy Generator</option><option value="pants">Friend Pants</option><option value="cat">Salary Cat</option><option value="custom" disabled>Custom image</option></select></label>
+        <label class="ec-field"><span>Replace image</span><input id="ec-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+      </div>
+    </section>
+  </div>
+</div>
+<script>
+(() => {
+  function init() {
+    const byId = (id) => document.getElementById(id);
+    const app = byId('ec-app');
+    const stage = byId('ec-proof');
+    const main = byId('cards');
+    const picker = byId('ec-design');
+    const data = window.cardData;
+    const designKeys = Object.keys(data.designs);
+    let active = designKeys.includes(app.dataset.startDesign) ? app.dataset.startDesign : designKeys[0];
+    stage.append(main);
+    picker.replaceChildren(...designKeys.map(key => new Option(data.designs[key].label, key)));
+    byId('ec-url').value = data.url;
+    byId('ec-display').value = data.displayUrl;
+    const status = (text = '') => { byId('ec-status').textContent = text; };
+    let records=[], starts=[0], pageIndex=0, next=0, fits=true, lastCSV='', revision=0;
+    const rank=byId('ec-rank');
+    rank.value=data.rank || 'pledge';
+    function showPage() {
+      const start=starts[pageIndex], remaining=records.length-start;
+      function tryCount(count) {
+        renderPage(active,pageGroups(records.slice(start,start+count)));
+        return window.fitVisibleCard();
+      }
+      let count=Math.min(remaining,64);
+      fits=tryCount(count);
+      if (!fits && count>1) {
+        let low=1, high=count-1;
+        while(low<high) {
+          const mid=Math.ceil((low+high)/2);
+          if(tryCount(mid)) low=mid; else high=mid-1;
+        }
+        count=low;
+        fits=tryCount(count);
+      }
+      next=start+count;
+      byId('ec-pages').hidden=pageIndex===0 && next>=records.length;
+      byId('ec-page').textContent='Page '+(pageIndex+1);
+      byId('ec-prev').disabled=!pageIndex;
+      byId('ec-next').disabled=next>=records.length;
+      byId('ec-png').disabled=!fits;
+      status(fits?'':'The call to action or a name is too long for this format. Shorten it to export.');
+    }
+    function render() {
+      const visible=data.groups.filter(g=>g.names.length);
+      records=visible.flatMap((group,i)=>group.names.map(name=>({group,name,lead:group.featured ?? (i===0 && group.kind!=='community')})));
+      pageIndex=0;starts=[0];showPage();
+    }
+    byId('ec-next').onclick=()=>{if(next<records.length){starts[++pageIndex]=next;showPage();}};
+    byId('ec-prev').onclick=()=>{if(pageIndex){pageIndex--;showPage();}};
+    function setDesign(key) {
+      active=key;picker.value=key;
+      byId('ec-cta').value=data.designs[key].cta;
+      byId('ec-art').hidden=key!=='comic';
+      byId('ec-preset').value=data.comicImage?'custom':data.comicPreset;
+      render();
+    }
+    function field(labelText, control) {
+      const label = document.createElement('label');
+      label.className = 'ec-field';
+      const title = document.createElement('span');
+      title.textContent = labelText;
+      label.append(title, control);
+      return label;
+    }
+    const groups = byId('ec-groups');
+    function drawGroups(){
+    groups.replaceChildren();
+    for (const [index, group] of data.groups.entries()) {
+      const box = document.createElement('div');
+      box.className = 'ec-group';
+      const groupName = document.createElement('input');
+      groupName.value = group.label;
+      groupName.addEventListener('input', () => { group.label = groupName.value; render(); });
+      const names = document.createElement('textarea');
+      names.rows = Math.max(2, Math.min(8, group.names.length));
+      names.value = group.names.join('\n');
+      names.addEventListener('input', () => {
+        group.names = names.value.split(/\r?\n/).map(value => value.trim()).filter(Boolean);
+        render();
+      });
+      box.append(field('Group ' + (index + 1) + ' heading', groupName), field('Names, one per line', names));
+      groups.append(box);
+    }
+    }
+    drawGroups();
+    function applyCSV(text) {
+      const result=importRoster(text,rank.value);
+      data.groups=result.groups; data.rank=rank.value; lastCSV=text;
+      drawGroups(); render();
+      if(fits) status(result.count+' members imported.'+(result.duplicates?' Repeated member IDs skipped: '+result.duplicates+'.':''));
+    }
+    byId('ec-csv').onchange=async event=>{
+      const file=event.target.files[0], version=++revision;
+      event.target.value='';
+      if(!file) return;
+      try {
+        if(file.size>16*1024*1024) throw Error('Choose a CSV smaller than 16 MB.');
+        const text=await file.text();
+        if(version===revision) applyCSV(text);
+      } catch(error){if(version===revision) status(error.message);}
+    };
+    rank.onchange=()=>{
+      if(!lastCSV){status('Choose a Patreon CSV to apply this ranking.');return;}
+      try { applyCSV(lastCSV); } catch(error){rank.value=data.rank;status(error.message);}
+    };
+    byId('ec-preset').onchange=event=>{data.comicImage='';data.comicPreset=event.target.value;render();};
+    picker.addEventListener('change', () => setDesign(picker.value));
+    byId('ec-cta').addEventListener('input', event => { data.designs[active].cta = event.target.value; render(); });
+    byId('ec-url').addEventListener('input', event => { data.url = event.target.value; render(); });
+    byId('ec-display').addEventListener('input', event => { data.displayUrl = event.target.value; render(); });
+    byId('ec-file').addEventListener('change', async event => {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        if (!['image/png','image/jpeg','image/webp','image/gif'].includes(file.type)) throw new Error('Choose a PNG, JPEG, WebP or GIF image.');
+        const reader = new FileReader();
+        const src = await new Promise((resolve, reject) => {
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error('This file could not be read.'));
+          reader.readAsDataURL(file);
+        });
+        const check = new Image();
+        check.src = src;
+        await check.decode();
+        data.comicImage = src; byId('ec-preset').value='custom';
+        render();
+      } catch (error) { status(error.message || 'This image could not be opened.'); }
+      event.target.value = '';
+    });
+    function scalePreview() {
+      main.style.setProperty('--ec-scale', String(stage.clientWidth / 1080));
+    }
+    new ResizeObserver(scalePreview).observe(stage);
+    scalePreview();
+    setDesign(active);
+    document.fonts.ready.then(()=>render());
+
+    function editableFile() {
+      const copy = document.documentElement.cloneNode(true);
+      const copiedApp = copy.querySelector('#ec-app');
+      const copiedCards = copy.querySelector('#cards');
+      copiedCards.replaceChildren();
+      copiedCards.style.removeProperty('--ec-scale');
+      copiedApp.before(copiedCards);
+      copiedApp.dataset.startDesign = active;
+      copy.querySelector('#card-data').textContent = JSON.stringify(data).replace(/</g,'\\u003c');
+      for (const id of ['ec-status','ec-design','ec-groups','ec-cta']) copy.querySelector('#' + id).replaceChildren();
+      for (const node of copiedApp.querySelectorAll('button:disabled')) node.disabled = false;
+      for (const node of copiedApp.querySelectorAll('details')) node.open = false;
+      return new Blob(['<!doctype html>\n',copy.outerHTML], {type:'text/html;charset=utf-8'});
+    }
+    async function pngFile() {
+      const card = Array.from(main.children).find(node => node.dataset.design === active);
+      if (!card || !window.htmlToImage) throw new Error('The PNG renderer is unavailable. Reopen the original editor file.');
+      await document.fonts.ready;
+      await Promise.all(Array.from(card.querySelectorAll('img')).map(img => img.decode()));
+      const svg = await window.htmlToImage.toSvg(card, {
+        width:1080, height:1350,
+        style:{position:'relative', top:'0', left:'0', margin:'0', transform:'none'}
+      });
+      const image = new Image();
+      image.src = svg;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080;
+      canvas.height = 1350;
+      const context = canvas.getContext('2d');
+      context.drawImage(image, 0, 0);
+      // WebKit paints embedded artwork after the SVG's first frame.
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      if (!blob || !blob.size) throw new Error('The browser could not render the PNG.');
+      return blob;
+    }
+    async function save(kind) {
+      const png = kind === 'png';
+      const name = png ? 'Goosnav Patreon ' + (active==='comic' ? byId('ec-preset').selectedOptions[0].text : data.designs[active].label) + (starts.length>1 || next<records.length ? ' '+(pageIndex+1) : '')+'.png' : 'Goosnav-Patreon-End-Cards.html';
+      const mime = png ? 'image/png' : 'text/html';
+      const buttons = [byId('ec-png'),byId('ec-html')];
+      buttons.forEach(button => { button.disabled = true; });
+      status(png ? 'Rendering PNG…' : 'Saving editable HTML…');
+      try {
+        let handle;
+        if (typeof window.showSaveFilePicker==='function') {
+          try {
+            handle = await window.showSaveFilePicker({suggestedName:name, types:[{description:png ? 'PNG image' : 'Editable HTML', accept:{[mime]:[png ? '.png' : '.html']}}]});
+          } catch (error) {
+            if (error.name !== 'SecurityError' && error.name !== 'NotAllowedError') throw error;
+          }
+        }
+        const blob = png ? await pngFile() : editableFile();
+        if (handle) {
+          const stream = await handle.createWritable();
+          await stream.write(blob);
+          await stream.close();
+          status('Saved ' + handle.name + '.');
+        } else {
+          const url = URL.createObjectURL(blob);
+          const anchor = Object.assign(document.createElement('a'),{href:url,download:name});
+          document.body.append(anchor);
+          anchor.click();
+          anchor.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 60000);
+          status('Download started for ' + name + '.');
+        }
+      } catch (error) {
+        status(error.name === 'AbortError' ? '' : 'Save failed. ' + (error.message || 'Try again.'));
+      } finally { buttons.forEach(button => { button.disabled = false; }); byId('ec-png').disabled=!fits; }
+    }
+    byId('ec-png').addEventListener('click', () => save('png'));
+    byId('ec-html').addEventListener('click', () => save('html'));
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, {once:true});
+  else init();
+})();
+</script>

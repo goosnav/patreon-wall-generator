@@ -1,0 +1,78 @@
+[
+  {
+    "label": "Premium+",
+    "names": [
+      "Tucker Hinkel"
+    ],
+    "kind": "paid",
+    "featured": true
+  },
+  {
+    "label": "Premium",
+    "names": [
+      "Nikeran",
+      "Beef Taco Supreme",
+      "Justin",
+      "Sys",
+      "P"
+    ],
+    "kind": "paid",
+    "featured": false
+  },
+  {
+    "label": "Zine",
+    "names": [
+      "Chase Hoggard",
+      "Sean Kerrigan"
+    ],
+    "kind": "paid",
+    "featured": false
+  },
+  {
+    "label": "Also with thanks to",
+    "names": [
+      "Alyssa Sosa",
+      "aster",
+      "Benjamin Belcher",
+      "Benjamin Norris",
+      "BigMan4000",
+      "Bonkz",
+      "Chandler Blenkhorn",
+      "ChargingUv",
+      "Charlotte Murray",
+      "cheezyjpz",
+      "Coop Scoop",
+      "Dally",
+      "Dawg",
+      "Ethan Tinsley",
+      "G.T.",
+      "Garrett Thompson",
+      "Giovanni Hernandez",
+      "Iain",
+      "jack lotspeich",
+      "Jacob Cohen",
+      "Jamie Gerdts",
+      "Jilles",
+      "Jonathan Nicholes",
+      "Kaleisha West",
+      "Karen",
+      "Leopeccer",
+      "Lew",
+      "Morgan Crain",
+      "Myles Williams",
+      "Nathan Craven",
+      "Pablo",
+      "Patience Kadhau",
+      "Redd Beard",
+      "Sean Trujillo",
+      "Station Anime",
+      "Tristan Ikhlef",
+      "Uncle Horker",
+      "Vale",
+      "Willem Silverthorn",
+      "Zane McBride",
+      "美女 天国"
+    ],
+    "kind": "community"
+  }
+]
