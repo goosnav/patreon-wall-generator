@@ -39,3 +39,7 @@ for filename in ["src/import.js","src/cards.js","vendor/html-to-image.js"]:
 parts += [read("src/editor.html"),'<script type="text/plain" id="licenses">',
           read("assets/pixel-tahoma.LICENSE.txt"),read("vendor/LICENSE"),"</script></body></html>"]
 (ROOT/"index.html").write_text("\n".join(parts),encoding="utf8")
+
+dist = ROOT / "dist"
+dist.mkdir(exist_ok=True)
+(dist / "index.html").write_bytes((ROOT / "index.html").read_bytes())

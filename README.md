@@ -1,6 +1,6 @@
 # Patreon wall generator
 
-Open `index.html` in your browser and choose a Patreon members CSV. The preview and credit fields update together. The file runs offline.
+On an Apple Silicon Mac, double click **Open Patreon Cards.command**. You can also open `index.html` directly in your browser and choose a Patreon members CSV. The preview and credit fields update together. The file runs offline.
 
 **Current monthly pledge** ranks active supporters by pledge amount. Annual pledges are divided by twelve. The editor reads tier names from the export and keeps equally priced tiers separate. Within each group, lifetime payments determine the name order. Former and free members appear in the general thanks. An unnamed paid tier appears as “Patrons.”
 
@@ -15,3 +15,12 @@ The importer requires Name and the amount column used by the selected ranking. T
 ## Source
 
 Edit the files in `src` or replace artwork in `assets`. Run `python3 build.py` to rebuild the portable HTML, and `node --test tests/import.test.js` to check the importer. The six ready to post images are in `cards`.
+
+
+## Packaging and static hosting
+
+The top level command and Finder app open the same editor at http://127.0.0.1:47382. The launcher serves only the frozen HTML and a readiness marker. Closing Terminal stops a command launch. The launcher does not store CSV files or edit history.
+
+Run `python3 build.py && python3 package.py` to create the macOS archive in `release`. The native executable is built with Go 1.27.1 on Apple Silicon using `CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o 'Patreon Cards.app/Contents/MacOS/PatreonCards' launcher/main.go`, followed by `codesign --force --sign - 'Patreon Cards.app'`.
+
+For Cloudflare Pages, use `python3 build.py` as the build command and `dist` as the output directory. Preview with `npx --yes wrangler@4.169.0 pages dev dist`. To publish to an authorized Pages project, run `npx --yes wrangler@4.169.0 pages deploy dist --project-name YOUR_PROJECT`. The packaged HTML and the hosted build are byte identical.
