@@ -18,7 +18,9 @@ function paidLine(group, cls) {
 }
 function roster(group) {
   const items = group.names.map(n=>'<li data-patron>'+escapeText(n)+'</li>').join('');
-  return '<div class="roster"><div class="community-title">'+escapeText(group.label)+'<span class="line"></span></div><ul class="members" style="--rows:'+Math.ceil(group.names.length/3)+'">'+items+'</ul></div>';
+  const columns = group.names.length > 45 ? 4 : 3;
+  const rows = Math.ceil(group.names.length / columns);
+  return '<div class="roster"><div class="community-title">'+escapeText(group.label)+'<span class="line"></span></div><ul class="members'+(columns===4?' compact':'')+'" style="--columns:'+columns+';--rows:'+rows+'">'+items+'</ul></div>';
 }
 function invite(key) {
   const d=window.cardData;
@@ -54,12 +56,10 @@ function scroll() {return '<div class="scrollbar" aria-hidden="true"><div class=
 function titlebar(caption) {
   return '<div class="xp-title">'+imageTag(art.mark,'mark')+'<span>Goosnav® Shop</span><div class="win-btns" aria-hidden="true"><span class="min"><b></b></span><span class="max"><b></b></span><span class="close"><b>×</b></span></div></div>';
 }
-function toolbar() {
-  return '<div class="xp-toolbar"><span class="handle"></span><span>Home</span><span>Shop</span><span>Comics</span><span class="tab-sel">Patreon</span><span class="address">'+imageTag(art.globe,'globe')+'goosnav.shop<i>⌄</i></span></div>';
-}
-function renderPage(key,groups) {
+function renderPage(target,key,groups,data) {
   const render={comic:comicPage,system:systemPage,credits:gamePage}[key];
-  document.getElementById('cards').innerHTML='<article class="card" data-design="'+key+'">'+titlebar()+toolbar()+'<div class="xp-window">'+render(window.cardData,groups)+scroll()+'</div></article>';
+  target.innerHTML='<article class="card" data-design="'+key+'">'+titlebar()+'<div class="xp-window">'+render(data,groups)+scroll()+'</div></article>';
+  return target.firstElementChild;
 }
 function pageGroups(entries) {
   const groups=[];
@@ -70,17 +70,15 @@ function pageGroups(entries) {
   return groups;
 }
 // Refit the credits after a roster edit or a design switch.
-window.fitVisibleCard = function() {
-  const card = document.querySelector('.card:not([hidden])');
-  if (!card) return;
+function fitCard(card) {
   const page = card.querySelector('.page');
 
   const fits = () => {
     const frame=page.getBoundingClientRect();
-    return Array.from(card.querySelectorAll('[data-patron],.address-text,.cta,.credit-label')).every(node=>{
+    return Array.from(card.querySelectorAll('[data-patron],.address-text,.cta,.credit-label,.community-title')).every(node=>{
       const rect=node.getBoundingClientRect();
       return rect.left>=frame.left-1 && rect.right<=frame.right+1 && rect.bottom<=frame.bottom+1 && rect.top>=frame.top-1;
-    }) && page.scrollHeight <= page.clientHeight+1;
+    }) && [page,...page.querySelectorAll('.paper,.game-content')].every(box=>box.scrollHeight<=box.clientHeight+1);
   };
   let complete=false;
   for (let step=0; step<=4; step++) {
@@ -88,4 +86,4 @@ window.fitVisibleCard = function() {
     if (fits()) { complete=true; break; }
   }
   return complete;
-};
+}

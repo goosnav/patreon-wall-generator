@@ -12,7 +12,7 @@ app = root / "Patreon Cards.app"
 files = [root/"Open Patreon Cards.command", root/"README.txt", page,
          *sorted(p for p in app.rglob("*") if p.is_file()),
          *sorted((root/"cards").glob("*.png")),
-         root/"vendor/LICENSE", root/"assets/pixel-tahoma.LICENSE.txt"]
+         root/"vendor/LICENSE", root/"vendor/fflate.LICENSE.txt", root/"assets/pixel-tahoma.LICENSE.txt"]
 out = root/"release"/"Patreon Cards for Mac.zip"
 out.parent.mkdir(exist_ok=True)
 with ZipFile(out,"w",compression=ZIP_DEFLATED) as archive:

@@ -58,7 +58,7 @@ function importRoster(text, mode = 'pledge') {
       else if (frequency && !['monthly','month'].includes(frequency)) fail('Unknown billing frequency "'+frequency+'".');
     }
     if ((mode==='lifetime'?paid:monthly)>0) currencies.add(get('currency').toUpperCase() || '(unspecified)');
-    const member = {name,monthly,paid,tier:get('tier').replace(/\s+tier$/i,'').trim()};
+    const member = {name,monthly,paid,tier:get('tier').replace(/\s+/g,' ').replace(/ tier$/i,'')};
     if (id && seen.has(id)) {
       if (seen.get(id)!==JSON.stringify(member)) fail('The same member ID has conflicting credit details.');
       duplicates++; continue;
@@ -75,9 +75,10 @@ function importRoster(text, mode = 'pledge') {
     const amount=score(member);
     if (!amount) {community.push(member.name);continue;}
     const first=amount===highest;
-    const label=mode==='lifetime' ? (first?'Top supporters':'Patrons') :
-      (member.tier && !/^free$/i.test(member.tier) ? member.tier : 'Patrons');
-    const key=JSON.stringify([mode==='lifetime'?first:amount,label]);
+    const tier=/^free$/i.test(member.tier) ? '' : member.tier;
+    const label=mode==='lifetime' ? (first?'Top supporters':'Patrons') : tier || 'Patrons';
+    // Annual discounts and extra pledges can give the same tier several prices.
+    const key=mode==='lifetime' ? first : tier.toLowerCase() || amount;
     if(!bands.has(key)) {
       const group={label,names:[],kind:'paid',featured:first};
       bands.set(key,group);
@@ -85,7 +86,7 @@ function importRoster(text, mode = 'pledge') {
     }
     bands.get(key).names.push(member.name);
   }
-  if(community.length) groups.push({label:'Also with thanks to',names:community.sort((a,b)=>a.localeCompare(b)),kind:'community'});
+  if(community.length) groups.push({label:'Also with thanks to...',names:community.sort((a,b)=>a.localeCompare(b)),kind:'community'});
   return {groups,count:members.length,duplicates};
 }
 if(typeof module!=='undefined' && module.exports) module.exports={importRoster,parseCSV};

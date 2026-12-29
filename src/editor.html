@@ -23,8 +23,23 @@
   #ec-app .ec-editor details:last-of-type[open] { padding-bottom: 0; }
   #ec-app .ec-editor [hidden] { display: none!important; }
   #ec-app .ec-actions button { min-height: 40px; padding: 8px 13px; border-radius: 3px; border: 1px solid #5c6560; background: #fff; color: #161817; font: 600 14px/1.2 "Helvetica Neue", Arial, sans-serif; cursor: pointer; }
-  #ec-app .ec-actions #ec-png { border-color: #193daa; color: #fff; background: #193daa; }
-  #ec-app .ec-actions button:disabled { opacity: .55; cursor: wait; }
+  #ec-app .ec-actions :is(#ec-png,#ec-zip) { border-color: #193daa; color: #fff; background: #193daa; }
+  #ec-app .ec-actions button:disabled { opacity: .55; cursor: default; }
+  #ec-batch-dialog { width: min(570px, 94vw); max-width: none; max-height: 92dvh; box-sizing: border-box; padding: 0; color: inherit; border: 1px solid #7c827f; }
+  #ec-batch-dialog::backdrop { background: #10161966; }
+  #ec-batch-dialog .ec-batch-body { display: flex; flex-direction: column; max-height: calc(92dvh - 2px); }
+  #ec-batch-dialog header, #ec-batch-dialog footer { padding: 16px 20px; }
+  #ec-batch-dialog h2 { font-size: 22px; margin: 0; }
+  #ec-batch-dialog p { margin: 4px 0 12px; }
+  #ec-batch-dialog footer { border-top: 1px solid #d4d7d5; }
+  #ec-batch-dialog footer .ec-actions { justify-content: flex-end; }
+  #ec-batch-dialog [role=status]:not(:empty) { display: block; margin-bottom: 10px; }
+  #ec-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); overflow: auto; padding: 0 14px 12px; }
+  #ec-choices label { display: flex; align-items: center; gap: 9px; padding: 6px; min-height: 32px; cursor: pointer; }
+  #ec-choices label:hover { background: #f0f4ff; }
+  #ec-choices input { margin: 0; width: 17px; height: 17px; accent-color: #193daa; }
+  #ec-batch-dialog .ec-toggle { display: flex; gap: 18px; border-top: 1px solid #d4d7d5; padding-top: 12px; }
+  #ec-batch-dialog .ec-toggle button { cursor: pointer; border: 0; padding: 0; background: transparent; font: inherit; font-weight: 600; color: #193daa; }
   #ec-app .ec-editor :is(input,select,textarea,summary):focus-visible, #ec-app .ec-actions button:focus-visible { outline: 3px solid #567fdc; outline-offset: 2px; }
   #ec-app .ec-group { margin: 3px 0 20px; }
   #ec-app .ec-group:last-child { margin-bottom: 0; }
@@ -43,9 +58,30 @@
     <h1 class="ec-title">Patreon end cards</h1>
     <div class="ec-actions">
       <button id="ec-png" type="button">Download PNG</button>
+      <button id="ec-batch" type="button" aria-haspopup="dialog">Batch download</button>
       <button id="ec-html" type="button">Save editable HTML</button>
     </div>
   </header>
+  <dialog id="ec-batch-dialog" aria-labelledby="ec-batch-title">
+    <div class="ec-batch-body">
+      <header>
+        <h2 id="ec-batch-title">Batch download</h2>
+        <p>Get every page of the selected designs as PNGs in one ZIP.</p>
+        <div class="ec-toggle">
+          <button type="button" id="ec-all">Select all</button>
+          <button type="button" id="ec-none">Clear selection</button>
+        </div>
+      </header>
+      <div id="ec-choices"></div>
+      <footer>
+        <output role="status" id="ec-batch-status"></output>
+        <div class="ec-actions">
+          <button type="button" id="ec-cancel">Cancel</button>
+          <button type="button" id="ec-zip">Download ZIP</button>
+        </div>
+      </footer>
+    </div>
+  </dialog>
   <div class="ec-workspace">
     <section class="ec-proof-shell" aria-label="Card preview">
       <div id="ec-proof"></div>
@@ -66,7 +102,25 @@
         <label class="ec-field"><span>URL shown on card</span><input id="ec-display" type="text" spellcheck="false"></label>
       </details>
       <div id="ec-art">
-        <label class="ec-field"><span>Comic</span><select id="ec-preset"><option value="robot">Scrolling Robot</option><option value="strip">Whimsy Generator</option><option value="pants">Friend Pants</option><option value="cat">Salary Cat</option><option value="custom" disabled>Custom image</option></select></label>
+        <label class="ec-field"><span>Comic</span>
+          <select id="ec-preset">
+            <option value="robot">Scrolling Robot</option>
+            <option value="strip">Whimsy Generator</option>
+            <option value="pants">Friend Pants</option>
+            <option value="cat">Salary Cat</option>
+            <option value="better">Make Me Better Comics</option>
+            <option value="motivated">Stay Motivated</option>
+            <option value="snail">Avast, Foul Beast</option>
+            <option value="void">Into the Void</option>
+            <option value="gentleman">Smug Little Gentleman</option>
+            <option value="gesture">A Thoughtful Gesture</option>
+            <option value="read">I Wish I Could Read</option>
+            <option value="letter">How I Feel About You</option>
+            <option value="jar">Friend Jar</option>
+            <option value="us">Could Be Us</option>
+            <option value="custom" disabled>Custom image</option>
+          </select>
+        </label>
         <label class="ec-field"><span>Replace image</span><input id="ec-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
       </div>
     </section>
@@ -91,30 +145,34 @@
     let records=[], starts=[0], pageIndex=0, next=0, fits=true, lastCSV='', revision=0;
     const rank=byId('ec-rank');
     rank.value=data.rank || 'pledge';
-    function showPage() {
-      const start=starts[pageIndex], remaining=records.length-start;
+    const fitError = 'The call to action or a name is too long for this format. Shorten it to export.';
+    // Use the same pagination for the live proof and the full-size ZIP renders.
+    function layoutPage(target, key, settings, start) {
       function tryCount(count) {
-        renderPage(active,pageGroups(records.slice(start,start+count)));
-        return window.fitVisibleCard();
+        const groups=pageGroups(records.slice(start,start+count));
+        return fitCard(renderPage(target,key,groups,settings));
       }
-      let count=Math.min(remaining,64);
-      fits=tryCount(count);
-      if (!fits && count>1) {
+      let count=Math.min(records.length-start,128);
+      let ok=tryCount(count);
+      if (!ok && count>1) {
         let low=1, high=count-1;
         while(low<high) {
           const mid=Math.ceil((low+high)/2);
           if(tryCount(mid)) low=mid; else high=mid-1;
         }
         count=low;
-        fits=tryCount(count);
+        ok=tryCount(count);
       }
-      next=start+count;
+      return {fits:ok,next:start+count};
+    }
+    function showPage() {
+      ({fits,next}=layoutPage(main,active,data,starts[pageIndex]));
       byId('ec-pages').hidden=pageIndex===0 && next>=records.length;
       byId('ec-page').textContent='Page '+(pageIndex+1);
       byId('ec-prev').disabled=!pageIndex;
       byId('ec-next').disabled=next>=records.length;
       byId('ec-png').disabled=!fits;
-      status(fits?'':'The call to action or a name is too long for this format. Shorten it to export.');
+      status(fits?'':fitError);
     }
     function render() {
       const visible=data.groups.filter(g=>g.names.length);
@@ -184,6 +242,13 @@
     byId('ec-cta').addEventListener('input', event => { data.designs[active].cta = event.target.value; render(); });
     byId('ec-url').addEventListener('input', event => { data.url = event.target.value; render(); });
     byId('ec-display').addEventListener('input', event => { data.displayUrl = event.target.value; render(); });
+    async function useArtwork(src) {
+      const check = new Image();
+      check.src = src;
+      await check.decode();
+      data.comicImage = src;
+      setDesign('comic');
+    }
     byId('ec-file').addEventListener('change', async event => {
       const file = event.target.files[0];
       if (!file) return;
@@ -195,11 +260,7 @@
           reader.onerror = () => reject(new Error('This file could not be read.'));
           reader.readAsDataURL(file);
         });
-        const check = new Image();
-        check.src = src;
-        await check.decode();
-        data.comicImage = src; byId('ec-preset').value='custom';
-        render();
+        await useArtwork(src);
       } catch (error) { status(error.message || 'This image could not be opened.'); }
       event.target.value = '';
     });
@@ -220,13 +281,13 @@
       copiedApp.before(copiedCards);
       copiedApp.dataset.startDesign = active;
       copy.querySelector('#card-data').textContent = JSON.stringify(data).replace(/</g,'\\u003c');
-      for (const id of ['ec-status','ec-design','ec-groups','ec-cta']) copy.querySelector('#' + id).replaceChildren();
+      for (const id of ['ec-status','ec-design','ec-groups','ec-cta','ec-choices','ec-batch-status']) copy.querySelector('#' + id).replaceChildren();
+      copy.querySelector('#ec-batch-dialog').removeAttribute('open');
       for (const node of copiedApp.querySelectorAll('button:disabled')) node.disabled = false;
       for (const node of copiedApp.querySelectorAll('details')) node.open = false;
       return new Blob(['<!doctype html>\n',copy.outerHTML], {type:'text/html;charset=utf-8'});
     }
-    async function pngFile() {
-      const card = Array.from(main.children).find(node => node.dataset.design === active);
+    async function pngFile(card = main.firstElementChild) {
       if (!card || !window.htmlToImage) throw new Error('The PNG renderer is unavailable. Reopen the original editor file.');
       await document.fonts.ready;
       await Promise.all(Array.from(card.querySelectorAll('img')).map(img => img.decode()));
@@ -250,23 +311,112 @@
       if (!blob || !blob.size) throw new Error('The browser could not render the PNG.');
       return blob;
     }
+    // Same-origin Goosnav Center uses the same upload and capture paths.
+    if (parent !== window) window.patreonCards = {
+      useArtwork,
+      capture: () => {
+        if (!fits) throw Error(fitError);
+        return pngFile();
+      }
+    };
+
+    const dialog = byId('ec-batch-dialog');
+    const choices = byId('ec-choices');
+    const batchStatus = byId('ec-batch-status');
+    const zipButton = byId('ec-zip');
+    let cancelled = false;
+    function updateSelection() {
+      const count = choices.querySelectorAll('input:checked').length;
+      zipButton.textContent = 'Download ZIP (' + count + ')';
+      zipButton.disabled = !count;
+    }
+    function openBatch() {
+      const custom = choices.querySelector('[value=custom]');
+      if (custom && !data.comicImage) custom.parentElement.remove();
+      function add(key, label) {
+        const row = document.createElement('label');
+        const box = Object.assign(document.createElement('input'), {type:'checkbox',value:key,checked:true});
+        row.append(box,label);
+        choices.append(row);
+      }
+      if (!choices.children.length) {
+        for (const option of byId('ec-preset').options) if (!option.disabled) add(option.value,option.text);
+        for (const key of designKeys) if (key !== 'comic') add(key,data.designs[key].label);
+      }
+      if (data.comicImage && !custom) add('custom','Custom image');
+      batchStatus.textContent = '';
+      updateSelection();
+      dialog.showModal();
+    }
+    choices.onchange = updateSelection;
+    for (const id of ['ec-all','ec-none']) byId(id).onclick = () => {
+      for (const box of choices.querySelectorAll('input')) box.checked = id === 'ec-all';
+      updateSelection();
+    };
+    function cancelBatch() {
+      if (dialog.getAttribute('aria-busy') === 'true') cancelled = true;
+      else dialog.close();
+    }
+    dialog.oncancel = event => { event.preventDefault(); cancelBatch(); };
+    byId('ec-cancel').onclick = cancelBatch;
+    async function zipFile() {
+      const selected = [...choices.querySelectorAll('input:checked')];
+      const files = {};
+      const target = document.createElement('div');
+      target.style.cssText = 'position:fixed;left:-1100px;top:0;width:1080px';
+      target.setAttribute('aria-hidden','true');
+      document.body.append(target);
+      try {
+        await document.fonts.ready;
+        for (const [i,box] of selected.entries()) {
+          const key = designKeys.includes(box.value) ? box.value : 'comic';
+          const label = box.parentElement.textContent;
+          const settings = key==='comic' && box.value!=='custom'
+            ? {...data,comicImage:'',comicPreset:box.value} : data;
+          let start = 0, page = 1;
+          do {
+            if (cancelled) throw new DOMException('Cancelled','AbortError');
+            batchStatus.textContent = (i+1)+' of '+selected.length+' · '+label+' · Page '+page;
+            const result = layoutPage(target,key,settings,start);
+            if (!result.fits) throw Error(label+' · Page '+page+'. '+fitError);
+            const suffix = page>1 || result.next<records.length ? ' '+String(page).padStart(2,'0') : '';
+            const png = await pngFile(target.firstElementChild);
+            files['Goosnav Patreon '+label+suffix+'.png'] = new Uint8Array(await png.arrayBuffer());
+            start = result.next;
+            page++;
+          } while (start<records.length);
+        }
+        if (cancelled) throw new DOMException('Cancelled','AbortError');
+        // PNGs are already compressed. Store them directly in the offline ZIP.
+        return new Blob([fflate.zipSync(files,{level:0})],{type:'application/zip'});
+      } finally {
+        target.remove();
+      }
+    }
     async function save(kind) {
-      const png = kind === 'png';
-      const name = png ? 'Goosnav Patreon ' + (active==='comic' ? byId('ec-preset').selectedOptions[0].text : data.designs[active].label) + (starts.length>1 || next<records.length ? ' '+(pageIndex+1) : '')+'.png' : 'Goosnav-Patreon-End-Cards.html';
-      const mime = png ? 'image/png' : 'text/html';
-      const buttons = [byId('ec-png'),byId('ec-html')];
+      const png = kind === 'png', zip = kind === 'zip';
+      const name = png ? 'Goosnav Patreon ' + (active==='comic' ? byId('ec-preset').selectedOptions[0].text : data.designs[active].label) + (starts.length>1 || next<records.length ? ' '+(pageIndex+1) : '')+'.png' : zip ? 'Goosnav Patreon Cards.zip' : 'Goosnav-Patreon-End-Cards.html';
+      const mime = png ? 'image/png' : zip ? 'application/zip' : 'text/html';
+      const buttons = [byId('ec-png'),byId('ec-html'),byId('ec-batch')];
       buttons.forEach(button => { button.disabled = true; });
-      status(png ? 'Rendering PNG…' : 'Saving editable HTML…');
+      if (zip) {
+        cancelled = false;
+        dialog.setAttribute('aria-busy','true');
+        choices.inert = true;
+        zipButton.disabled = byId('ec-all').disabled = byId('ec-none').disabled = true;
+        batchStatus.textContent = 'Preparing ZIP…';
+      }
+      status(png ? 'Rendering PNG…' : zip ? 'Preparing ZIP…' : 'Saving editable HTML…');
       try {
         let handle;
         if (typeof window.showSaveFilePicker==='function') {
           try {
-            handle = await window.showSaveFilePicker({suggestedName:name, types:[{description:png ? 'PNG image' : 'Editable HTML', accept:{[mime]:[png ? '.png' : '.html']}}]});
+            handle = await window.showSaveFilePicker({suggestedName:name, types:[{description:png ? 'PNG image' : zip ? 'ZIP archive' : 'Editable HTML', accept:{[mime]:['.'+kind]}}]});
           } catch (error) {
             if (error.name !== 'SecurityError' && error.name !== 'NotAllowedError') throw error;
           }
         }
-        const blob = png ? await pngFile() : editableFile();
+        const blob = png ? await pngFile() : zip ? await zipFile() : editableFile();
         if (handle) {
           const stream = await handle.createWritable();
           await stream.write(blob);
@@ -281,11 +431,28 @@
           setTimeout(() => URL.revokeObjectURL(url), 60000);
           status('Download started for ' + name + '.');
         }
+        if (zip) dialog.close();
       } catch (error) {
-        status(error.name === 'AbortError' ? '' : 'Save failed. ' + (error.message || 'Try again.'));
-      } finally { buttons.forEach(button => { button.disabled = false; }); byId('ec-png').disabled=!fits; }
+        const message = error.name === 'AbortError' ? '' : 'Save failed. ' + (error.message || 'Try again.');
+        status(message);
+        if (zip) {
+          batchStatus.textContent = message;
+          if (cancelled) dialog.close();
+        }
+      } finally {
+        buttons.forEach(button => { button.disabled = false; });
+        byId('ec-png').disabled=!fits;
+        if (zip) {
+          dialog.removeAttribute('aria-busy');
+          choices.inert = false;
+          byId('ec-all').disabled = byId('ec-none').disabled = false;
+          updateSelection();
+        }
+      }
     }
     byId('ec-png').addEventListener('click', () => save('png'));
+    byId('ec-batch').onclick = openBatch;
+    zipButton.onclick = () => save('zip');
     byId('ec-html').addEventListener('click', () => save('html'));
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, {once:true});

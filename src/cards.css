@@ -11,12 +11,6 @@
 .win-btns .min b{position:absolute;width:15px;height:4px;background:white;left:6px;bottom:6px}
 .win-btns .max b{inset:6px;position:absolute;border:2px solid white;border-top-width:5px}
 .win-btns .close b{position:absolute;inset:0;display:grid;place-items:center;font:bold 32px/28px Tahoma,Arial;color:white;text-shadow:0 1px #9c311d}
-.card .xp-toolbar{height:52px;display:flex;align-items:center;flex:none;gap:20px;border-top:2px solid white;border-bottom:2px solid #b1ad9c;font:22px/1 var(--px);padding:0 11px 0 16px;color:#272722;background:linear-gradient(#f3f0e2,#e9e6d8)}
-.xp-toolbar .tab-sel{background:#316ac5;color:white;padding:5px 10px}
-.xp-toolbar .handle{border-left:2px solid #aba99a;border-right:2px solid #fff;height:27px;margin-right:-8px}
-.xp-toolbar .address{border:2px solid #8298b1;border-top-color:#627c9b;box-shadow:inset 1px 1px 0 #dce2eb;margin-left:auto;background:#fff;display:flex;align-items:center;gap:11px;padding:0 7px;width:350px;height:33px;font:22px/1 var(--sans)}
-.xp-toolbar .address i{float:right;font:20px/1 var(--px);background:linear-gradient(#e4eef9,#bbd0e8);color:#34527a;margin:-1px -6px -1px auto;width:25px;height:27px;text-align:center}
-.xp-toolbar img,.xp-status img{width:27px;height:27px}
 .card .xp-window{display:flex;flex:1;min-height:0;border:2px solid;border-color:#827e70 #fff #fff #827e70;margin:4px 3px 2px}
 .card .page{flex:1;min-width:0;position:relative;overflow:hidden;background:#fff;display:flex;flex-direction:column}
 .scrollbar{position:relative;width:32px;flex:none;background:linear-gradient(90deg,#deded2,#f6f5ee 40%,#efece2);border-left:2px solid #9b9b92}
@@ -34,10 +28,11 @@
 .card .credit-label{font:bold 20px/1.12 var(--px);letter-spacing:0}
 .card .cta{font:normal 71px/.98 var(--times);letter-spacing:-2.5px;color:var(--web);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}
 .card .address-text{font:600 31px/1.1 var(--sans);letter-spacing:-1px;color:#222522;white-space:nowrap}
-.card .members{display:grid;grid-auto-flow:column;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(var(--rows),auto);column-gap:12px;grid-auto-columns:minmax(0,1fr);list-style:none;align-items:start}
-.card .members li{font:var(--member-size,24px)/var(--member-leading,1.19) var(--sans);overflow-wrap:anywhere;letter-spacing:-.46px}
+.card .members{display:grid;grid-auto-flow:column;grid-template-columns:repeat(var(--columns),minmax(0,1fr));grid-template-rows:repeat(var(--rows),auto);column-gap:12px;list-style:none;align-items:start}
+.card .members li{font:var(--member-size,24px)/var(--member-leading,1.19) var(--times);overflow-wrap:anywhere}
+.card .members.compact{--member-size:24px;--member-leading:1.12}
 .card .name-line{line-height:1.18;letter-spacing:-.65px}
-.card .token{display:inline-block;white-space:nowrap}
+.card .token{display:inline-block;max-width:100%;overflow-wrap:anywhere}
 .card .name-sep{font-weight:400;color:#787b7b;white-space:pre}
 .card .row-flex{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .card .community-title{display:flex;align-items:center;gap:15px;font:700 26px/1.15 var(--sans);margin-bottom:11px;letter-spacing:-.7px}
@@ -133,7 +128,6 @@
 .card[data-fit]:not([data-fit="0"]) .game-table{height:calc(373px - var(--fit)*12px)}
 .card[data-fit]:not([data-fit="0"]) .winning{transform:rotate(7deg) scale(calc(1 - var(--fit)*.032));transform-origin:75% 25%}
 .card[data-fit]:not([data-fit="0"]) .names, .card[data-fit]:not([data-fit="0"]) .name-line{overflow-wrap:anywhere}
-.card[data-fit]:not([data-fit="0"]) .token{white-space:normal}
 .card .xp-window{margin-bottom:5px}
 .invite-row{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:8px 0 16px;border-bottom:2px solid #202020}
 .card .tier-list{border-top:2px solid #222}

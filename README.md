@@ -2,11 +2,13 @@
 
 On an Apple Silicon Mac, double click **Open Patreon Cards.command**. You can also open `index.html` directly in your browser and choose a Patreon members CSV. The preview and credit fields update together. The file runs offline.
 
-**Current monthly pledge** ranks active supporters by pledge amount. Annual pledges are divided by twelve. The editor reads tier names from the export and keeps equally priced tiers separate. Within each group, lifetime payments determine the name order. Former and free members appear in the general thanks. An unnamed paid tier appears as “Patrons.”
+**Current monthly pledge** ranks active supporters by pledge amount. Annual pledges are divided by twelve. Members of a named tier share one heading even when they pay different amounts. The highest monthly pledge in each tier determines tier order. Lifetime payments break ties between members. Former and free members appear in the general thanks. An unnamed paid tier appears as “Patrons.”
 
 **Lifetime paid** gives the largest credit to the people who have paid the most over time, including former patrons. Ties share the top credit. The other contributors appear in descending payment order.
 
-Choose Comic, Print queue, or Solitaire. Comic includes Scrolling Robot, Whimsy Generator, Friend Pants, and Salary Cat. You can also choose your own image. Change names or copy in the editor, then select **Download PNG**. Each PNG is 1080 × 1350. When the roster needs another page, use **Next** to preview and download it.
+Choose Comic, Print queue, or Solitaire. Under Comic, choose from 14 Goosnav strips, panels, and drawings or use **Replace image** for your own artwork. Change names or copy in the editor, then select **Download PNG**. Each PNG is 1080 × 1350. When the roster needs another page, use **Next** to preview and download it.
+
+**Batch download** starts with all 16 designs selected, plus a custom image if loaded. Use **Clear selection** to pick a few, then **Download ZIP**. Every page of each selected design is included. Choose a new CSV to update the names and reuse the same selection in this session. General thanks use three columns through 45 names and four smaller columns for longer lists.
 
 **Save editable HTML** keeps the artwork, displayed names, tier headings, and design settings together. To recalculate a saved file under a different ranking, select the original CSV again. The editor keeps imported payment values in browser memory only.
 
@@ -14,7 +16,9 @@ The importer requires Name and the amount column used by the selected ranking. T
 
 ## Source
 
-Edit the files in `src` or replace artwork in `assets`. Run `python3 build.py` to rebuild the portable HTML, and `node --test tests/import.test.js` to check the importer. The six ready to post images are in `cards`.
+Edit the files in `src` or replace artwork in `assets`. Run `python3 build.py` to rebuild the portable HTML, and `node --test tests/import.test.js` to check the importer. The `cards` folder contains a finished PNG for each design and comic preset.
+
+The offline ZIP writer is the browser build of fflate 0.8.3 in `vendor/fflate.js`. Its MIT license is included in the editor and Mac package.
 
 
 ## Packaging and static hosting
